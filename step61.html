@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Music Partner - ধাপ ৬.১</title>
+<style>
+body{margin:0;background:#0d0f1a;color:#eef;font-family:sans-serif;text-align:center;padding:24px}
+.card{background:#181b2e;border-radius:18px;padding:18px;margin:14px auto;max-width:420px}
+#note{font-size:88px;font-weight:700;color:#7ee0c3;line-height:1.1}
+#key{font-size:28px;color:#ffd479}
+small{color:#9aa}
+select,.s{font-size:17px;padding:8px 16px;border-radius:20px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+#bar{position:relative;height:12px;background:#2b2f4a;border-radius:6px;margin-top:12px}
+#bar:before{content:"";position:absolute;left:50%;top:-4px;width:2px;height:20px;background:#fff}
+#dot{transition:left .05s;position:absolute;top:-2px;width:16px;height:16px;margin-left:-8px;left:50%;border-radius:50%;background:#7ee0c3}
+button{font-size:20px;padding:14px 34px;border:0;border-radius:40px;background:#6c5ce7;color:#fff}
+</style>
+</head>
+<body>
+<h2>AI Music Partner</h2>
+<button id="auto">▶ অটো মোড শুরু</button>
+<p id="status"><small>হেডফোন লাগিয়ে অটো মোড চাপুন, তারপর গান।</small></p>
+<p><small>গানের ফাঁকে বাজনা চলবে:</small> <select id="wait">
+<option value="10">১০ সেকেন্ড</option><option value="20">২০ সেকেন্ড</option><option value="40" selected>৪০ সেকেন্ড</option><option value="1e9">আমি বন্ধ না করা পর্যন্ত</option></select></p>
+<p><button id="solo" class="s">যন্ত্র পরীক্ষা</button><br><small>সারগাম ঠিক দেখাতে নিচে তানপুরার বাক্সে আপনার "সা" বেছে দিন।</small></p>
+<button id="btn" class="s">মাইক চালু করুন</button>
+<p id="msg"><small>শান্ত জায়গায় ফোন মুখ থেকে প্রায় এক হাত দূরে রাখুন।</small></p>
+<div class="card">
+  <div id="note">–</div>
+  <div id="hz"><small>সুর শোনার অপেক্ষায়</small></div>
+  <small id="tune"></small>
+  <div id="bar"><div id="dot"></div></div>
+</div>
+<div class="card"><small>আনুমানিক স্কেল</small><div id="key">–</div><small id="conf">১০–২০ সেকেন্ড গান গান</small></div>
+<div class="card">
+  <div>তানপুরা <small>(কম্পিউটারে তৈরি শব্দ)</small></div>
+  <p>সা: <select id="sa"></select> <button class="s" id="fromVoice">গলা থেকে নিন</button></p>
+  <button class="s" id="tan">তানপুরা চালু</button>
+  <p><small>ভলিউম</small> <input id="vol" type="range" min="0" max="100" value="60"></p>
+  <small>হেডফোন লাগান, না হলে মাইক তানপুরার শব্দ ধরবে।</small>
+</div>
+<div class="card">
+  <div>তবলা <small>(কম্পিউটারে তৈরি শব্দ)</small></div>
+  <p><select id="taal"><option value="kaharwa">কাহারবা (৮)</option><option value="dadra">দাদরা (৬)</option></select></p>
+  <p>গতি: <b id="bpmv">90</b> BPM<br><input id="bpm" type="range" min="50" max="180" value="90"></p>
+  <p><button class="s" id="tap">তাল ঠুকুন</button> <button class="s" id="voiceBpm">গলা থেকে গতি</button></p>
+  <button class="s" id="tabla">তবলা চালু</button>
+  <p><small>ভলিউম</small> <input id="tvol" type="range" min="0" max="100" value="60"></p>
+  <small id="heard">গলার গতি: শোনা হয়নি</small>
+</div>
+<div class="card">
+  <div>গানের সাথে বাজবে <small>(কম্পিউটারে তৈরি শব্দ)</small></div>
+  <p class="row"><label><input id="on_harmonium" type="checkbox" checked> হারমোনিয়াম</label> <input id="vol_harmonium" type="range" min="0" max="100" value="70"></p>
+  <p class="row"><label><input id="on_flute" type="checkbox"> বাঁশি</label> <input id="vol_flute" type="range" min="0" max="100" value="50"></p>
+  <p class="row"><label><input id="on_violin" type="checkbox"> বেহালা</label> <input id="vol_violin" type="range" min="0" max="100" value="50"></p>
+  <p class="row"><label><input id="on_piano" type="checkbox"> পিয়ানো</label> <input id="vol_piano" type="range" min="0" max="100" value="50"></p>
+</div>
+<div class="card">
+  <div>ফাঁকের বাজনা <small>(কম্পিউটারে তৈরি শব্দ)</small></div>
+  <p><select id="inst"><option value="harmonium">হারমোনিয়াম</option><option value="auto">অটো (বাঁশি, হারমোনিয়াম, পিয়ানো)</option><option value="flute">বাঁশি</option><option value="piano">পিয়ানো</option></select></p>
+  <p><small>ভলিউম</small> <input id="mvol" type="range" min="0" max="100" value="70"></p>
+  <button id="finish">✓ গান শেষ</button>
+</div>
+<script>
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+// Krumhansl key profiles
+const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+const MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+
+// YIN pitch detection; returns Hz or null
+function detectPitch(buf,sr){
+  let rms=0; for(const v of buf) rms+=v*v;
+  if(Math.sqrt(rms/buf.length)<0.01) return null;
+  const minT=Math.floor(sr/1100), maxT=Math.ceil(sr/70), W=buf.length-maxT;
+  const d=new Float32Array(maxT+1); d[0]=1; let sum=0;
+  for(let t=1;t<=maxT;t++){
+    let s=0; for(let i=0;i<W;i++){const x=buf[i]-buf[i+t]; s+=x*x;}
+    sum+=s; d[t]=sum?s*t/sum:1;
+  }
+  for(let t=minT;t<maxT;t++){
+    if(d[t]<0.15){
+      while(t+1<maxT && d[t+1]<d[t]) t++;
+      const a=d[t-1],b=d[t],c=d[t+1], den=a-2*b+c;
+      return sr/(t+(den?(a-c)/(2*den):0));
+    }
+  }
+  return null;
+}
+
+// keeps the shown note steady: median filter, octave-slip fix, hysteresis
+function makeSmoother(){
+  let win=[],shown=null,gap=0,pos=null,cx=0,cy=0,tune=0,ref=null;
+  return midi=>{
+    if(midi===null){ if(++gap>3){win=[];shown=null;pos=null;} if(gap>50) ref=null; return null; }
+    gap=0;
+    if(ref!==null){
+      const d=midi-ref;
+      // a sudden near-exact octave jump is almost always a detector slip
+      if(Math.abs(Math.abs(d)-12)<1) midi-=12*Math.sign(d);
+    }
+    // singers choose their own pitch: learn how far it sits from A=440
+    const a=2*Math.PI*midi;
+    cx=cx*0.998+Math.cos(a); cy=cy*0.998+Math.sin(a);
+    let t=Math.atan2(cy,cx)/(2*Math.PI);
+    t+=Math.round(tune-t); tune=Math.max(-0.7,Math.min(0.7,t));
+    win.push(midi); if(win.length>5) win.shift();
+    if(win.length<2) return null;
+    const med=[...win].sort((a,b)=>a-b)[win.length>>1];
+    if(shown===null || Math.abs(med-tune-shown)>0.7){shown=Math.round(med-tune);pos=med;}
+    else pos+=(med-pos)*0.3;
+    ref=pos;
+    return {note:shown,tune,off:Math.max(-0.5,Math.min(0.5,pos-tune-shown)),hz:440*Math.pow(2,(pos-69)/12)};
+  };
+}
+
+// computer-made tanpura string: harmonics that bloom and fade one after another
+function tanpuraString(f,sr,sec){
+  const out=new Float32Array(Math.floor(sr*sec));
+  for(let h=1;h<=20 && h*f<sr/2;h++){
+    const amp=1/Math.pow(h,0.9), rise=0.01+h*0.025, fall=sec/(1.2+h*0.12), w=2*Math.PI*h*f/sr;
+    for(let i=0;i<out.length;i++){
+      const t=i/sr;
+      out[i]+=amp*(1-Math.exp(-t/rise))*Math.exp(-t/fall)*Math.min(1,(sec-t)/0.3)*Math.sin(w*i);
+    }
+  }
+  let peak=0; for(const v of out) peak=Math.max(peak,Math.abs(v));
+  for(let i=0;i<out.length;i++) out[i]*=0.25/peak;
+  return out;
+}
+
+// tempo from the times (seconds) where syllables start; null if not regular enough
+function estimateBpm(on){
+  if(on.length<8) return null;
+  let best=null,score=0;
+  for(let bpm=60;bpm<=160;bpm++){
+    const w=2*Math.PI*bpm/60; let c=0,sn=0,hc=0,hs=0;
+    for(const t of on){c+=Math.cos(w*t);sn+=Math.sin(w*t);hc+=Math.cos(2*w*t);hs+=Math.sin(2*w*t);}
+    // beats and half-beats both count; mild preference for a medium tempo
+    const v=(Math.hypot(c,sn)+0.6*Math.hypot(hc,hs))/(1.6*on.length)*(1-Math.abs(bpm-100)/600);
+    if(v>score){score=v;best=bpm;}
+  }
+  return score>0.45?best:null;
+}
+
+// computer-made tabla strokes; d = right drum, g = left drum
+function stroke(name,sr,sa){
+  const out=new Float32Array(Math.floor(sr*0.6)); let seed=7;
+  const noise=()=>(seed=(seed*16807)%2147483647)/1073741824-1;
+  const right=(f,dec,amp)=>{ for(const [r,a] of [[1,1],[2,0.6],[3,0.35],[4.1,0.15]])
+    for(let i=0;i<out.length;i++){const t=i/sr; out[i]+=amp*a*Math.exp(-t/(dec/r))*Math.sin(2*Math.PI*f*r*t);} };
+  const left=()=>{ let ph=0; for(let i=0;i<out.length;i++){const t=i/sr;
+    ph+=2*Math.PI*(75+45*(1-Math.exp(-t/0.08)))/sr; out[i]+=1.1*Math.exp(-t/0.22)*Math.sin(ph);} };
+  const slap=(amp)=>{ for(let i=0;i<sr*0.03;i++) out[i]+=amp*noise()*Math.exp(-i/(sr*0.006)); };
+  if(name==='dha'){right(sa,0.25,0.7);left();slap(0.4);}
+  if(name==='dhin'){right(sa,0.45,0.6);left();slap(0.2);}
+  if(name==='na'){right(sa,0.22,0.8);slap(0.5);}
+  if(name==='tin'){right(sa,0.45,0.6);slap(0.15);}
+  if(name==='ge'){left();}
+  if(name==='ka'||name==='te'){slap(0.9);}
+  let peak=0; for(const v of out) peak=Math.max(peak,Math.abs(v));
+  for(let i=0;i<out.length;i++) out[i]*=0.5/peak*Math.min(1,(out.length-i)/(sr*0.05));
+  return out;
+}
+const TAALS={
+  kaharwa:['dha','ge','na','te','na','ka','dhin','na'],
+  dadra:['dha','dhin','na','dha','tin','na']
+};
+
+// decides when the band starts, stops, which Sa and which tempo
+function makeAuto(){
+  let hist=new Array(12).fill(0),voiced=0,quiet=0,playing=false,sa=null,bpm=null;
+  return (dt,note,heard,wait=20)=>{
+    const out={};
+    if(note!==null){ quiet=0; voiced+=dt; hist[((note%12)+12)%12]+=dt; }
+    else { quiet+=dt; if(!playing && quiet>0.6) voiced=0; }
+    if(heard){
+      if(bpm===null) bpm=heard;
+      else { let h=heard; while(h>bpm*1.4) h/=2; while(h<bpm/1.4) h*=2; bpm+=(h-bpm)*0.15; }
+      out.bpm=Math.round(bpm);
+    }
+    if(!playing && voiced>=(sa===null?3:0.5)){
+      if(sa===null){
+        const k=detectKey(hist);
+        sa=k.r>0.6?NAMES.indexOf(k.name.split(' ')[0]):hist.indexOf(Math.max(...hist));
+      }
+      playing=true; out.start=sa;
+    } else if(playing && quiet>wait){ playing=false; voiced=0; out.stop=true; }
+    if(!playing && quiet>wait+10 && sa!==null){ sa=null; bpm=null; voiced=0; hist.fill(0); }
+    return out;
+  };
+}
+
+// remembers the last sung line as notes
+function makePhrase(){
+  let cur=[],last=[],t=0,quiet=0;
+  return {
+    add(dt,note){
+      t+=dt;
+      if(note===null){ quiet+=dt; if(quiet>1.8 && cur.length){ const k=cur.filter(x=>x.d>=0.1); if(k.length>1) last=k; cur=[]; } return; }
+      const p=cur[cur.length-1];
+      if(p && p.n===note && quiet<0.25) p.d=t-p.t; else cur.push({n:note,t:t-dt,d:dt});
+      quiet=0;
+      while(cur.length>1 && t-cur[0].t>30) cur.shift();
+    },
+    get(){ const k=cur.filter(x=>x.d>=0.1); return k.length>2?k:last; }
+  };
+}
+// replays the remembered line with the singer's own timing
+function arrange(ph,stretch=1){
+  if(!ph.length) return [];
+  const mid=ph.map(x=>x.n).sort((a,b)=>a-b)[ph.length>>1];
+  return ph.map(x=>{
+    let n=x.n; while(n-mid>12) n-=12; while(mid-n>12) n+=12;
+    return {n,start:(x.t-ph[0].t)*stretch,dur:x.d*stretch};
+  });
+}
+// computer-made melody instruments
+function tone(inst,f,dur,sr){
+  const tail=inst==='piano'?0.5:0.12, out=new Float32Array(Math.floor(sr*(dur+tail)));
+  const H={flute:[1,0.28,0.09,0.03],harmonium:[1,0.7,0.55,0.4,0.3,0.22,0.16,0.12,0.08],piano:[1,0.55,0.3,0.18,0.1,0.06]}[inst];
+  const detune=inst==='harmonium'?[1,1.004]:[1];
+  let seed=11, breath=0;
+  for(const dt of detune){
+    let ph=0;
+    for(let i=0;i<out.length;i++){
+      const t=i/sr, vib=inst==='flute'?0.008*Math.min(1,Math.max(0,(t-0.2)*3))*Math.sin(2*Math.PI*5.2*t):0;
+      ph+=2*Math.PI*f*dt*(1+vib)/sr;
+      let v=0; for(let h=0;h<H.length && (h+1)*f<sr/2;h++) v+=H[h]*Math.sin((h+1)*ph)*(inst==='piano'?Math.exp(-t*(1.2+h*1.3)):1);
+      const att=inst==='piano'?0.004:inst==='flute'?0.07:0.04;
+      const env=Math.min(1,t/att)*(t<dur?1:Math.max(0,1-(t-dur)/tail));
+      if(inst==='flute'){ seed=(seed*16807)%2147483647; breath=breath*0.7+(seed/1073741824-1)*0.3; v+=breath*0.06; }
+      out[i]+=v*env;
+    }
+  }
+  let peak=0; for(const v of out) peak=Math.max(peak,Math.abs(v));
+  for(let i=0;i<out.length;i++) out[i]*=0.3/(peak||1);
+  return out;
+}
+
+// passes a note on only after it has stayed put, so ornaments and noise are not chased
+function sargam(note,sa){
+  return ['সা','কোমল রে','রে','কোমল গা','গা','মা','কড়ি মা','পা','কোমল ধা','ধা','কোমল নি','নি'][(((note-sa)%12)+12)%12];
+}
+function makeHold(n=6){
+  let cand=null,count=0,out=null;
+  return note=>{
+    if(note===cand) count++; else {cand=note;count=1;}
+    if(note!==null && count>=n) out=note;
+    return out;
+  };
+}
+
+function corr(x,y){
+  const mx=x.reduce((a,b)=>a+b)/12, my=y.reduce((a,b)=>a+b)/12;
+  let n=0,dx=0,dy=0;
+  for(let i=0;i<12;i++){const a=x[i]-mx,b=y[i]-my;n+=a*b;dx+=a*a;dy+=b*b;}
+  return dx&&dy?n/Math.sqrt(dx*dy):0;
+}
+function detectKey(hist){
+  let best={r:-2};
+  for(let root=0;root<12;root++){
+    const rot=hist.map((_,i)=>hist[(i+root)%12]);
+    for(const [mode,p] of [['Major',MAJ],['Minor',MIN]]){
+      const r=corr(rot,p); if(r>best.r) best={r,name:NAMES[root]+' '+mode};
+    }
+  }
+  return best;
+}
+
+if(typeof document!=='undefined'){
+  const $=id=>document.getElementById(id);
+  let ctx,stream,timer,hist,frames,lastR=null;
+  let tctx=null,gain,loop;
+  NAMES.forEach((n,i)=>$('sa').add(new Option(n,i)));
+  function stopTan(){ clearInterval(loop); tctx.close(); tctx=null; $('tan').textContent='তানপুরা চালু'; }
+  function startTan(){
+    tctx=new (window.AudioContext||window.webkitAudioContext)(); tctx.resume();
+    gain=tctx.createGain(); gain.gain.value=$('vol').value/100; gain.connect(tctx.destination);
+    const sa=48+Number($('sa').value)+(lastR?lastR.tune:0);
+    // Pa (below), Sa, Sa, low Sa
+    const bufs=[sa-5,sa,sa,sa-12].map(m=>{
+      const d=tanpuraString(440*Math.pow(2,(m-69)/12),tctx.sampleRate,3.2);
+      const b=tctx.createBuffer(1,d.length,tctx.sampleRate); b.getChannelData(0).set(d); return b;
+    });
+    let i=0, next=tctx.currentTime+0.1;
+    const fill=()=>{ while(next<tctx.currentTime+1.5){
+      const n=tctx.createBufferSource(); n.buffer=bufs[i%4]; n.connect(gain); n.start(next);
+      next+=(i%4===3)?1.1:0.7; i++; } };
+    fill(); loop=setInterval(fill,300); $('tan').textContent='তানপুরা বন্ধ';
+  }
+  $('tan').onclick=()=>tctx?stopTan():startTan();
+  $('sa').onchange=()=>{ if(tctx){stopTan();startTan();} if(bctx){stopTabla();startTabla();} };
+  $('vol').oninput=()=>{ if(tctx) gain.gain.value=$('vol').value/100; };
+  let onsets=[],heardBpm=null,bctx=null,bgain,bloop,taps=[];
+  const setBpm=v=>{v=Math.max(50,Math.min(180,Math.round(v)));$('bpm').value=v;$('bpmv').textContent=v;};
+  function stopTabla(){ clearInterval(bloop); bctx.close(); bctx=null; $('tabla').textContent='তবলা চালু'; }
+  function startTabla(){
+    bctx=new (window.AudioContext||window.webkitAudioContext)(); bctx.resume();
+    bgain=bctx.createGain(); bgain.gain.value=$('tvol').value/100; bgain.connect(bctx.destination);
+    let m=60+Number($('sa').value); if(m>66) m-=12;
+    const sa=440*Math.pow(2,(m+(lastR?lastR.tune:0)-69)/12), cache={};
+    const get=n=>{ if(!cache[n]){const d=stroke(n,bctx.sampleRate,sa); cache[n]=bctx.createBuffer(1,d.length,bctx.sampleRate); cache[n].getChannelData(0).set(d);} return cache[n]; };
+    Object.values(TAALS).flat().forEach(get);
+    let i=0, next=bctx.currentTime+0.1;
+    const fill=()=>{ while(next<bctx.currentTime+0.25){
+      const t=TAALS[$('taal').value], n=bctx.createBufferSource(); n.buffer=get(t[i%t.length]); n.connect(bgain); n.start(next);
+      next+=60/$('bpm').value/2; i++; } };
+    fill(); bloop=setInterval(fill,50); $('tabla').textContent='তবলা বন্ধ';
+  }
+  $('tabla').onclick=()=>bctx?stopTabla():startTabla();
+  $('taal').onchange=()=>{ if(bctx){stopTabla();startTabla();} };
+  $('bpm').oninput=()=>setBpm($('bpm').value);
+  $('tvol').oninput=()=>{ if(bctx) bgain.gain.value=$('tvol').value/100; };
+  $('tap').onclick=()=>{
+    const now=performance.now(); if(taps.length && now-taps[taps.length-1]>2000) taps=[];
+    taps.push(now); if(taps.length>5) taps.shift();
+    if(taps.length>2) setBpm(60000*(taps.length-1)/(now-taps[0]));
+  };
+  $('voiceBpm').onclick=()=>{ if(heardBpm) setBpm(heardBpm); else $('heard').textContent='আগে মাইক চালু করে তালে তালে কিছুক্ষণ গান।'; };
+  let auto=null,freshBpm=null;
+  let phrase=null,gapT=0,voiceT=0,plays=0,busyUntil=0,mctx=null,mgain=null,turn=0,ending=null;
+  let level=0, testing=false, silent=0, held=null, hold=makeHold(3); const reeds={};
+  // instruments that keep sounding and move with the voice
+  const VOICES={
+    harmonium:{amps:[1,0.7,0.55,0.4,0.3,0.22,0.16,0.12,0.08],oct:1,det:[1,1.004],gain:0.35,glide:0.012},
+    flute:{amps:[1,0.25,0.08,0.03],oct:2,det:[1],gain:0.45,glide:0.025,vib:[5.2,0.008]},
+    violin:{amps:[1,0.5,0.33,0.25,0.2,0.17,0.14,0.12,0.11,0.1],oct:1,det:[1],gain:0.3,glide:0.035,vib:[5.8,0.009]}
+  };
+  const chosen=()=>Object.keys(VOICES).filter(k=>$('on_'+k).checked);
+  const volume=k=>$('vol_'+k).value/100;
+  function unfollow(){
+    if(!held) return; const h=held; held=null; hold=makeHold(3);
+    for(const p of h.parts){ p.g.gain.setTargetAtTime(0,mctx.currentTime,0.05); p.osc.forEach(o=>o.stop(mctx.currentTime+0.4)); }
+  }
+  function makeVoice(k,f){
+    const v=VOICES[k], g=mctx.createGain(); g.gain.value=0; g.connect(mctx.destination);
+    const amps=Float32Array.from([0,...v.amps]), wave=mctx.createPeriodicWave(new Float32Array(amps.length),amps);
+    const osc=v.det.map(d=>{const o=mctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value=f*v.oct*d; o.connect(g); o.start(); return o;});
+    const tones=osc.slice();
+    if(v.vib){ const lfo=mctx.createOscillator(), depth=mctx.createGain(); lfo.frequency.value=v.vib[0]; depth.gain.value=f*v.oct*v.vib[1];
+      lfo.connect(depth); depth.connect(tones[0].frequency); lfo.start(); osc.push(lfo); }
+    return {k,v,g,osc,tones};
+  }
+  const keys={};
+  function pianoKey(f){
+    const id=f.toFixed(1);
+    if(!keys[id]){const d=tone('piano',f,0.7,mctx.sampleRate); keys[id]=mctx.createBuffer(1,d.length,mctx.sampleRate); keys[id].getChannelData(0).set(d);}
+    const n=mctx.createBufferSource(), g=mctx.createGain(); n.buffer=keys[id]; g.gain.value=volume('piano'); n.connect(g); g.connect(mctx.destination); n.start();
+  }
+  function follow(midi){
+    const names=chosen(), piano=$('on_piano').checked;
+    if(!names.length && !piano){ unfollow(); return; }
+    if(!mctx){ mctx=new (window.AudioContext||window.webkitAudioContext)(); mctx.resume(); }
+    const f=440*Math.pow(2,(midi+(lastR?lastR.tune:0)-69)/12), t=mctx.currentTime;
+    if(!held) held={midi:null,parts:names.map(k=>makeVoice(k,f))};
+    if(piano && held.midi!==midi) pianoKey(f);
+    held.midi=midi;
+    // remember how loud the phrase was so the held note does not sag as a word ends
+    held.loud=Math.max(level,(held.loud||0)*0.98);
+    for(const p of held.parts){
+      p.tones.forEach((o,i)=>o.frequency.setTargetAtTime(f*p.v.oct*p.v.det[i],t,p.v.glide));
+      // louder when the voice is louder
+      p.g.gain.setTargetAtTime(volume(p.k)*p.v.gain*Math.min(1,0.35+held.loud*6),t,0.03);
+    }
+  }
+  for(const k of [...Object.keys(VOICES),'piano']) $('on_'+k).onchange=()=>unfollow();
+  function stopMelody(){
+    if(!mgain) return; const g=mgain; mgain=null; busyUntil=0;
+    g.gain.setTargetAtTime(0,mctx.currentTime,0.05);
+  }
+  function note(inst,midi,at,dur){
+    const d=tone(inst,440*Math.pow(2,(midi+(lastR?lastR.tune:0)-69)/12),dur,mctx.sampleRate);
+    const b=mctx.createBuffer(1,d.length,mctx.sampleRate); b.getChannelData(0).set(d);
+    const n=mctx.createBufferSource(); n.buffer=b; n.connect(mgain); n.start(at);
+  }
+  // plays the remembered line; returns its length in seconds
+  function playLine(stretch){
+    const line=arrange(phrase.get(),stretch); if(!line.length) return 0;
+    stopMelody();
+    if(!mctx){ mctx=new (window.AudioContext||window.webkitAudioContext)(); mctx.resume(); }
+    mgain=mctx.createGain(); mgain.gain.value=$('mvol').value/100; mgain.connect(mctx.destination);
+    const inst=$('inst').value==='auto'?['flute','harmonium','piano'][turn++%3]:$('inst').value;
+    const t0=mctx.currentTime+0.1;
+    for(const x of line) note(inst,x.n,t0+x.start,x.dur);
+    const end=line[line.length-1]; return end.start+end.dur;
+  }
+  function silence(){ if(tctx) stopTan(); if(bctx) stopTabla(); stopMelody(); clearTimeout(ending); unfollow(); }
+  function endTest(){ testing=false; unfollow(); $('solo').textContent='যন্ত্র পরীক্ষা'; $('status').textContent='পরীক্ষা বন্ধ।'; }
+  $('solo').onclick=async()=>{
+    if(testing) return endTest();
+    if(auto) endAuto(); silence(); if(!ctx) await $('btn').onclick();
+    if(!ctx) return;
+    // create the output while the button press still counts as a user gesture
+    if(!mctx){ mctx=new (window.AudioContext||window.webkitAudioContext)(); } mctx.resume();
+    testing=true; $('solo').textContent='■ পরীক্ষা বন্ধ'; $('status').textContent='গান, যন্ত্র সাথে বাজবে।';
+  };
+  $('finish').onclick=()=>{
+    if(!auto){ $('status').textContent='আগে অটো মোড চালু করে গান।'; return; }
+    unfollow();
+    const sa=60+Number($('sa').value);
+    let len=playLine(1.3); 
+    if(!mctx){ mctx=new (window.AudioContext||window.webkitAudioContext)(); mctx.resume(); }
+    if(!mgain){ mgain=mctx.createGain(); mgain.gain.value=$('mvol').value/100; mgain.connect(mctx.destination); }
+    const at=mctx.currentTime+0.1+len;
+    note('harmonium',sa-12,at,3); note('harmonium',sa-5,at,3); note('flute',sa,at,3); note('piano',sa,at,3);
+    // the band listens no more; drums stop with the closing chord
+    auto=null; $('auto').textContent='▶ অটো মোড শুরু'; $('status').textContent='শেষ অংশ বাজছে…';
+    if(ctx) stop();
+    ending=setTimeout(()=>{ if(bctx) stopTabla(); ending=setTimeout(()=>{ if(tctx) stopTan(); $('status').textContent='গান শেষ হয়েছে।'; },3200); },len*1000);
+  };
+  function endAuto(){ auto=null; silence(); $('auto').textContent='▶ অটো মোড শুরু'; $('status').textContent='অটো মোড বন্ধ।'; }
+  $('auto').onclick=async()=>{
+    if(auto) return endAuto();
+    if(testing) endTest(); silence(); if(!ctx) await $('btn').onclick();
+    if(!ctx) return;
+    onsets=[]; freshBpm=null; auto=makeAuto(); phrase=makePhrase(); gapT=0; voiceT=0; plays=0; turn=0;
+    $('auto').textContent='■ অটো মোড বন্ধ';
+    $('status').textContent='শুনছি… কয়েক সেকেন্ড গান।';
+  };
+  $('fromVoice').onclick=()=>{
+    if(!lastR){ $('msg').textContent='আগে মাইক চালু করে আপনার সা ধরে রাখুন।'; return; }
+    $('sa').value=((lastR.note%12)+12)%12; $('sa').onchange();
+  };
+  function stop(){
+    if(testing) endTest(); if(auto) endAuto();
+    clearInterval(timer); stream.getTracks().forEach(t=>t.stop()); ctx.close(); ctx=null;
+    $('btn').textContent='মাইক চালু করুন';
+  }
+  $('btn').onclick=async()=>{
+    if(ctx) return stop();
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    }catch(e){
+      $('msg').textContent='মাইক চালু হয়নি ('+e.name+')। Chrome-এ মাইকের অনুমতি দিন।'; return;
+    }
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    await ctx.resume();
+    const an=ctx.createAnalyser(); an.fftSize=2048;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf=new Float32Array(an.fftSize);
+    hist=new Array(12).fill(0); frames=0; const smooth=makeSmoother(); let low=true,env=0; onsets=[];
+    $('key').textContent='–'; $('btn').textContent='বন্ধ করুন';
+    timer=setInterval(()=>{
+      an.getFloatTimeDomainData(buf);
+      const f=detectPitch(buf,ctx.sampleRate);
+      let e=0; for(let i=buf.length-1024;i<buf.length;i++) e+=buf[i]*buf[i];
+      e=Math.sqrt(e/1024); level=e; env=Math.max(e,env*0.97);
+      const now=ctx.currentTime;
+      if(e<env*0.4) low=true;
+      else if(low && e>0.02 && e>env*0.65 && (!onsets.length || now-onsets[onsets.length-1]>0.25)){
+        low=false; onsets.push(now); while(onsets.length && now-onsets[0]>12) onsets.shift();
+        const b=estimateBpm(onsets);
+        if(b){heardBpm=b; freshBpm=b; $('heard').textContent='গলার গতি: প্রায় '+b+' BPM';}
+      }
+      const r=smooth(f?69+12*Math.log2(f/440):null);
+      if(testing){
+        const sung=r&&f?r.note:null, steady=hold(sung);
+        if(sung===null){ if((silent+=0.02)>2){ unfollow(); $('status').textContent='গান, যন্ত্র সাথে বাজবে।'; } }
+        else { silent=0; if(steady!==null){ follow(steady); $('status').textContent='বাজছে: '+sargam(steady,Number($('sa').value))+' ('+NAMES[((steady%12)+12)%12]+(Math.floor(steady/12)-1)+')'; } }
+      }
+      if(auto){
+        const sung=r&&f?r.note:null;
+        phrase.add(0.02,sung);
+        if(bctx){ const steady=hold(sung); if(sung!==null){ if(steady!==null) follow(steady); } else if(gapT>2) unfollow(); } else unfollow();
+        if(sung===null){ gapT+=0.02; voiceT=0; } else { voiceT+=0.02; if(voiceT>0.1){ gapT=0; plays=0; stopMelody(); } }
+        if(bctx && gapT>2 && plays<2 && performance.now()>busyUntil){
+          const len=playLine(1); if(len){ plays++; busyUntil=performance.now()+(len+60/$('bpm').value*2)*1000; }
+        }
+        const a=auto(0.02,r&&f?r.note:null,freshBpm,Number($('wait').value)); freshBpm=null;
+        if(a.bpm) setBpm(a.bpm);
+        if(a.start!==undefined){ $('sa').value=a.start; if(!tctx) startTan(); if(!bctx) startTabla();
+          $('status').textContent='বাজছে, সা: '+NAMES[a.start]; }
+        if(a.stop){ silence(); $('status').textContent='থেমেছে। আবার গাইলে শুরু হবে।'; }
+      }
+      if(!r) return;
+      lastR=r;
+      const n=r.note, pc=((n%12)+12)%12;
+      $('note').textContent=NAMES[pc]+(Math.floor(n/12)-1);
+      $('hz').textContent=r.hz.toFixed(1)+' Hz';
+      const c=Math.round(r.tune*100);
+      $('tune').textContent='আপনার সুর স্ট্যান্ডার্ড থেকে '+(c>0?'+':'')+c+' সেন্ট';
+      $('dot').style.left=(50+r.off*90)+'%';
+      hist[pc]++; frames++;
+      if(frames>130 && frames%20===0){
+        const k=detectKey(hist);
+        $('key').textContent=k.name;
+        $('conf').textContent=k.r>0.75?'মোটামুটি নিশ্চিত':'এখনও অনিশ্চিত, আরও গান';
+      }
+    },20);
+  };
+}
+if(typeof module!=='undefined') module.exports={detectPitch,detectKey,makeSmoother,tanpuraString,estimateBpm,stroke,makeAuto,makePhrase,arrange,tone,makeHold,sargam};
+</script>
+</body>
+</html>
