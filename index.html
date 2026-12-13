@@ -370,3 +370,440 @@ document.getElementById("testButton")
 
 </body>
 </html>
+const micButton = document.getElementById("micButton");
+const micText = document.getElementById("micText");
+const message = document.getElementById("message");
+const musicMessage = document.getElementById("musicMessage");
+
+let stream = null;
+let audioContext = null;
+let analyser = null;
+let microphoneSource = null;
+let pitchTimer = null;
+let lastPlayedNote = -1;
+let lastPlayedTime = 0;
+
+const selectedInstruments = new Set();
+
+function updateConnection() {
+  const online = navigator.onLine;
+
+  document.getElementById("status").textContent =
+    online ? "● ONLINE" : "● OFFLINE";
+
+  document.getElementById("status").style.color =
+    online ? "#4ade80" : "#fbbf24";
+
+  document.getElementById("connection").textContent =
+    online
+      ? "Internet connected. Online mode available."
+      : "Offline mode. Local audio engine available.";
+}
+
+window.addEventListener("online", updateConnection);
+window.addEventListener("offline", updateConnection);
+
+updateConnection();
+
+
+// INSTRUMENT SELECTION
+
+document.querySelectorAll(".instrument").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    button.classList.toggle("selected");
+
+    const name = button.textContent.trim();
+
+    if (selectedInstruments.has(name)) {
+      selectedInstruments.delete(name);
+    } else {
+      selectedInstruments.add(name);
+    }
+
+    musicMessage.textContent =
+      selectedInstruments.size + " instrument(s) selected.";
+
+  });
+
+});
+
+
+// PITCH DETECTION
+
+function detectPitch(buffer, sampleRate) {
+
+  let size = buffer.length;
+  let rms = 0;
+
+  for (let i = 0; i < size; i++) {
+    rms += buffer[i] * buffer[i];
+  }
+
+  rms = Math.sqrt(rms / size);
+
+  if (rms < 0.012) return -1;
+
+  let bestOffset = -1;
+  let bestCorrelation = 0;
+
+  const minLag = Math.floor(sampleRate / 1000);
+  const maxLag = Math.floor(sampleRate / 75);
+
+  for (let lag = minLag; lag < maxLag; lag++) {
+
+    let correlation = 0;
+
+    for (let i = 0; i < size - lag; i++) {
+      correlation += buffer[i] * buffer[i + lag];
+    }
+
+    correlation /= (size - lag);
+
+    if (correlation > bestCorrelation) {
+      bestCorrelation = correlation;
+      bestOffset = lag;
+    }
+  }
+
+  if (bestOffset === -1 || bestCorrelation < 0.01) {
+    return -1;
+  }
+
+  return sampleRate / bestOffset;
+}
+
+
+// FREQUENCY TO MUSICAL NOTE
+
+function frequencyToMidi(frequency) {
+
+  if (frequency <= 0) return -1;
+
+  return Math.round(
+    69 + 12 * Math.log2(frequency / 440)
+  );
+}
+
+function getNoteName(midi) {
+
+  const notes = [
+    "C", "C#", "D", "D#", "E", "F",
+    "F#", "G", "G#", "A", "A#", "B"
+  ];
+
+  return notes[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+
+
+// MUSIC GENERATOR
+
+function playAccompaniment(midi) {
+
+  if (!audioContext) return;
+
+  const now = audioContext.currentTime;
+
+  if (
+    midi === lastPlayedNote &&
+    now - lastPlayedTime < 1.2
+  ) {
+    return;
+  }
+
+  lastPlayedNote = midi;
+  lastPlayedTime = now;
+
+  const root = midi - (midi % 12);
+
+  const chordNotes = [
+    midi,
+    midi + 4,
+    midi + 7
+  ];
+
+  const instruments =
+    selectedInstruments.size > 0
+      ? Array.from(selectedInstruments)
+      : ["🎹 Piano"];
+
+  instruments.forEach(instrument => {
+
+    let waveform = "triangle";
+
+    if (instrument.includes("Guitar")) {
+      waveform = "sawtooth";
+    }
+
+    if (instrument.includes("Violin")) {
+      waveform = "sawtooth";
+    }
+
+    if (instrument.includes("Flute")) {
+      waveform = "sine";
+    }
+
+    if (instrument.includes("Drums")) {
+      waveform = "square";
+    }
+
+    if (instrument.includes("Tabla")) {
+      waveform = "triangle";
+    }
+
+    chordNotes.forEach((note, index) => {
+
+      const oscillator =
+        audioContext.createOscillator();
+
+      const gain = audioContext.createGain();
+
+      oscillator.type = waveform;
+
+      oscillator.frequency.value =
+        440 * Math.pow(2, (note - 69) / 12);
+
+      const volume =
+        instrument.includes("Drums") ||
+        instrument.includes("Tabla")
+          ? 0.025
+          : 0.035;
+
+      gain.gain.setValueAtTime(
+        0,
+        now
+      );
+
+      gain.gain.linearRampToValueAtTime(
+        volume,
+        now + 0.04
+      );
+
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + 0.8
+      );
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.start(now + index * 0.04);
+      oscillator.stop(now + 0.85);
+
+    });
+
+  });
+
+}
+
+
+// START MICROPHONE
+
+async function startMusicEngine() {
+
+  try {
+
+    const AudioContextClass =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    audioContext = new AudioContextClass();
+
+    await audioContext.resume();
+
+    stream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+
+    analyser = audioContext.createAnalyser();
+
+    analyser.fftSize = 4096;
+
+    microphoneSource =
+      audioContext.createMediaStreamSource(stream);
+
+    microphoneSource.connect(analyser);
+
+    const buffer =
+      new Float32Array(analyser.fftSize);
+
+    micButton.classList.add("active");
+
+    micText.textContent = "AI MUSIC ENGINE ACTIVE";
+
+    message.textContent =
+      "Listening to your voice...";
+
+    musicMessage.textContent =
+      "Pitch detection is running.";
+
+    pitchTimer = setInterval(() => {
+
+      if (!analyser) return;
+
+      analyser.getFloatTimeDomainData(buffer);
+
+      const frequency =
+        detectPitch(
+          buffer,
+          audioContext.sampleRate
+        );
+
+      if (frequency > 0) {
+
+        const midi =
+          frequencyToMidi(frequency);
+
+        if (midi >= 36 && midi <= 96) {
+
+          const noteName = getNoteName(midi);
+
+          message.textContent =
+            "Detected note: " + noteName;
+
+          playAccompaniment(midi);
+
+        }
+
+      }
+
+    }, 150);
+
+  } catch (error) {
+
+    stopMusicEngine();
+
+    message.textContent =
+      "Microphone permission denied or unavailable.";
+
+    musicMessage.textContent =
+      "Please allow microphone access.";
+
+  }
+
+}
+
+
+// STOP MUSIC ENGINE
+
+function stopMusicEngine() {
+
+  if (pitchTimer) {
+    clearInterval(pitchTimer);
+    pitchTimer = null;
+  }
+
+  if (stream) {
+
+    stream.getTracks().forEach(track => {
+      track.stop();
+    });
+
+    stream = null;
+  }
+
+  if (microphoneSource) {
+    microphoneSource.disconnect();
+    microphoneSource = null;
+  }
+
+  analyser = null;
+
+  if (audioContext) {
+
+    const oldContext = audioContext;
+
+    audioContext = null;
+
+    oldContext.close();
+  }
+
+  micButton.classList.remove("active");
+
+  micText.textContent = "Tap to Start Singing";
+
+  message.textContent = "Music engine stopped.";
+
+  lastPlayedNote = -1;
+}
+
+
+// MICROPHONE BUTTON
+
+micButton.addEventListener("click", () => {
+
+  if (stream) {
+    stopMusicEngine();
+  } else {
+    startMusicEngine();
+  }
+
+});
+
+
+// TEST MUSIC
+
+document.getElementById("testButton")
+.addEventListener("click", async () => {
+
+  try {
+
+    const AudioContextClass =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    const testAudio =
+      new AudioContextClass();
+
+    await testAudio.resume();
+
+    const oscillator =
+      testAudio.createOscillator();
+
+    const gain =
+      testAudio.createGain();
+
+    oscillator.type = "triangle";
+
+    oscillator.frequency.value = 440;
+
+    gain.gain.setValueAtTime(
+      0.08,
+      testAudio.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      testAudio.currentTime + 1
+    );
+
+    oscillator.connect(gain);
+    gain.connect(testAudio.destination);
+
+    oscillator.start();
+
+    oscillator.stop(
+      testAudio.currentTime + 1
+    );
+
+    musicMessage.textContent =
+      "Music engine audio test successful!";
+
+    oscillator.onended = () => {
+      testAudio.close();
+    };
+
+  } catch (error) {
+
+    musicMessage.textContent =
+      "Audio system unavailable.";
+
+  }
+
+});
