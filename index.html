@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b14">
+<title>AI Music Partner</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090b14;color:white;font-family:Arial,sans-serif;min-height:100vh}
+header{padding:24px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:21px;font-weight:bold;color:#a78bfa}
+.status{font-size:12px;color:#4ade80;background:#123323;padding:8px 12px;border-radius:20px;white-space:nowrap}
+.container{padding:15px;max-width:600px;margin:auto}
+h1{font-size:30px;margin:20px 0 10px}
+.subtitle{color:#9298ad;font-size:14px;line-height:1.6}
+.card{background:#151a2a;border:1px solid #272d42;border-radius:18px;padding:20px;margin-top:22px}
+.live{text-align:center;padding:30px 15px}
+.mic{width:100px;height:100px;border-radius:50%;border:none;background:linear-gradient(135deg,#8b5cf6,#4f46e5);color:white;font-size:38px;cursor:pointer;margin:25px 0;box-shadow:0 0 35px #7650ff55}
+.mic.active{background:linear-gradient(135deg,#ef4444,#be123c)}
+button,select{font-size:15px}
+h2{font-size:19px;margin-bottom:15px}
+select{width:100%;padding:14px;border-radius:10px;background:#222940;color:white;border:1px solid #414966;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.instrument{padding:17px 8px;background:#222940;border:1px solid #343d5b;border-radius:12px;color:white;cursor:pointer}
+.instrument.selected{border-color:#a78bfa;background:#38305d}
+.primary{width:100%;padding:15px;background:linear-gradient(90deg,#7c3aed,#4f46e5);border:none;border-radius:12px;color:white;font-weight:bold;cursor:pointer}
+.secondary{width:100%;padding:13px;margin-top:10px;background:#222940;border:1px solid #414966;border-radius:12px;color:white;cursor:pointer}
+#message,#musicMessage{color:#a5b4fc;font-size:13px;margin-top:15px;line-height:1.5}
+footer{text-align:center;padding:30px 10px;color:#707890;font-size:12px}
+.note-panel{margin-top:14px;padding:12px;background:#101525;border-radius:10px;color:#c4b5fd;font-size:13px}
+.smallprint{font-size:12px;color:#9298ad;line-height:1.5;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎵 AI MUSIC PARTNER</div>
+  <div class="status" id="status">● OFFLINE</div>
+</header>
+
+<main class="container">
+  <h1>Your Personal AI Band</h1>
+  <p class="subtitle">Your Voice. Your Music. Your AI Band.<br>Sing freely and explore your music studio.</p>
+
+  <section class="card live">
+    <h2>🎤 LIVE SINGING</h2>
+    <p class="subtitle">Allow microphone access, then sing or hum a steady note.</p>
+    <button class="mic" id="micButton" type="button" aria-label="Start microphone">🎙️</button>
+    <p id="micText">Tap to Start Singing</p>
+    <p id="message" role="status">Ready to start your music journey.</p>
+    <div class="note-panel" id="pitchReadout">Detected note: —</div>
+  </section>
+
+  <section class="card">
+    <h2>🎼 Music Style</h2>
+    <select id="musicStyle" aria-label="Music style">
+      <option>Bangla Modern</option><option>Baul</option><option>Jari</option>
+      <option>DJ Music</option><option>Sad Song</option><option>Islamic Music</option>
+      <option>Classical</option><option>Rock Music</option>
+    </select>
+    <p class="smallprint">Style selection is saved in the interface for now; automatic genre-specific arranging will be added in a later version.</p>
+  </section>
+
+  <section class="card">
+    <h2>🎹 Musical Instruments</h2>
+    <div class="grid">
+      <button class="instrument" type="button" data-instrument="Piano">🎹 Piano</button>
+      <button class="instrument" type="button" data-instrument="Guitar">🎸 Guitar</button>
+      <button class="instrument" type="button" data-instrument="Drums">🥁 Drums</button>
+      <button class="instrument" type="button" data-instrument="Tabla">🪘 Tabla</button>
+      <button class="instrument" type="button" data-instrument="Violin">🎻 Violin</button>
+      <button class="instrument" type="button" data-instrument="Flute">🪈 Flute</button>
+    </div>
+    <p class="smallprint">These are synthesized preview tones, not sampled recordings of real instruments.</p>
+  </section>
+
+  <section class="card">
+    <h2>🎧 Music Studio</h2>
+    <button class="primary" id="testButton" type="button">▶ TEST MUSIC</button>
+    <button class="secondary" id="stopButton" type="button">■ STOP ALL SOUND</button>
+    <p id="musicMessage">Test your audio system. Headphones are recommended to reduce microphone feedback.</p>
+  </section>
+
+  <section class="card">
+    <h2>🌐 Connection Mode</h2>
+    <p class="subtitle" id="connection">Checking connection...</p>
+  </section>
+</main>
+
+<footer>AI MUSIC PARTNER © 2026<br>Powered by Music &amp; Technology</footer>
+
+<script>
+"use strict";
+
+const micButton = document.getElementById("micButton");
+const micText = document.getElementById("micText");
+const message = document.getElementById("message");
+const musicMessage = document.getElementById("musicMessage");
+const pitchReadout = document.getElementById("pitchReadout");
+const selectedInstruments = new Set(["Piano"]);
+
+let audioContext = null;
+let micStream = null;
+let analyser = null;
+let micSource = null;
+let pitchTimer = null;
+let lastAccompanimentAt = 0;
+let lastMidi = null;
+let activeNodes = new Set();
+
+function updateConnection() {
+  const online = navigator.onLine;
+  const status = document.getElementById("status");
+  status.textContent = online ? "● ONLINE" : "● OFFLINE";
+  status.style.color = online ? "#4ade80" : "#fbbf24";
+  document.getElementById("connection").textContent = online
+    ? "Internet connected. This prototype's audio engine runs locally in your browser."
+    : "Offline mode. Microphone and local synthesized sounds may still work.";
+}
+window.addEventListener("online", updateConnection);
+window.addEventListener("offline", updateConnection);
+updateConnection();
+
+document.querySelectorAll(".instrument").forEach(button => {
+  button.addEventListener("click", () => {
+    const name = button.dataset.instrument;
+    if (selectedInstruments.has(name)) {
+      selectedInstruments.delete(name);
+      button.classList.remove("selected");
+    } else {
+      selectedInstruments.add(name);
+      button.classList.add("selected");
+    }
+    musicMessage.textContent = selectedInstruments.size
+      ? "Selected: " + Array.from(selectedInstruments).join(", ")
+      : "No instruments selected. Select at least one instrument.";
+  });
+});
+
+function getAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) throw new Error("Web Audio is not supported by this browser.");
+  if (!audioContext || audioContext.state === "closed") audioContext = new AudioContextClass();
+  return audioContext;
+}
+
+function frequencyToMidi(frequency) {
+  return Math.round(69 + 12 * Math.log2(frequency / 440));
+}
+function noteName(midi) {
+  const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  return names[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+}
+
+/* Autocorrelation-based monophonic pitch estimate; works best with a clear,
+   sustained voice/hum and is not a full polyphonic vocal transcription system. */
+function detectPitch(buffer, sampleRate) {
+  let rms = 0;
+  for (let i = 0; i < buffer.length; i++) rms += buffer[i] * buffer[i];
+  rms = Math.sqrt(rms / buffer.length);
+  if (rms < 0.018) return -1;
+
+  let bestLag = -1;
+  let bestCorrelation = 0;
+  const minLag = Math.floor(sampleRate / 700);
+  const maxLag = Math.min(Math.floor(sampleRate / 75), buffer.length - 1);
+
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let sum = 0, normA = 0, normB = 0;
+    for (let i = 0; i < buffer.length - lag; i++) {
+      const a = buffer[i], b = buffer[i + lag];
+      sum += a * b;
+      normA += a * a;
+      normB += b * b;
+    }
+    const correlation = sum / (Math.sqrt(normA * normB) || 1);
+    if (correlation > bestCorrelation) {
+      bestCorrelation = correlation;
+      bestLag = lag;
+    }
+  }
+  if (bestLag < 0 || bestCorrelation < 0.72) return -1;
+  return sampleRate / bestLag;
+}
+
+function trackNode(node) {
+  activeNodes.add(node);
+  node.addEventListener("ended", () => activeNodes.delete(node), {once:true});
+}
+function stopAllSound() {
+  activeNodes.forEach(node => {
+    try { node.stop(); } catch (_) {}
+  });
+  activeNodes.clear();
+}
+
+function playTone(frequency, startTime, duration, instrument) {
+  const ctx = getAudioContext();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+
+  const settings = {
+    Piano:  {type:"triangle", volume:0.055, filter:2600},
+    Guitar: {type:"sawtooth", volume:0.018, filter:1300},
+    Violin: {type:"sawtooth", volume:0.018, filter:2200},
+    Flute:  {type:"sine", volume:0.045, filter:3000},
+    Drums:  {type:"square", volume:0.012, filter:700},
+    Tabla:  {type:"triangle", volume:0.018, filter:900}
+  }[instrument] || {type:"triangle", volume:0.03, filter:1800};
+
+  osc.type = settings.type;
+  osc.frequency.setValueAtTime(frequency, startTime);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(settings.filter, startTime);
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(settings.volume, startTime + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.03);
+  trackNode(osc);
+}
+
+function playAccompaniment(midi) {
+  const ctx = getAudioContext();
+  const now = ctx.currentTime;
+  if (now - lastAccompanimentAt < 0.48) return;
+  if (lastMidi === midi && now - lastAccompanimentAt < 0.9) return;
+  lastAccompanimentAt = now;
+  lastMidi = midi;
+
+  const instruments = selectedInstruments.size
+    ? Array.from(selectedInstruments) : ["Piano"];
+  const rootMidi = midi - (((midi % 12) + 12) % 12);
+  const chord = [rootMidi, rootMidi + 4, rootMidi + 7];
+
+  instruments.forEach(instrument => {
+    chord.forEach((note, index) => {
+      const frequency = 440 * Math.pow(2, (note - 69) / 12);
+      playTone(frequency, now + index * 0.035, 0.55, instrument);
+    });
+  });
+}
+
+async function startMusicEngine() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Microphone access requires HTTPS and a supported browser.");
+    }
+    const ctx = getAudioContext();
+    await ctx.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {echoCancellation:true, noiseSuppression:true, autoGainControl:true}
+    });
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0;
+    micSource = ctx.createMediaStreamSource(micStream);
+    micSource.connect(analyser);
+
+    const buffer = new Float32Array(analyser.fftSize);
+    micButton.classList.add("active");
+    micText.textContent = "MICROPHONE ACTIVE";
+    message.textContent = "Listening for a clear, sustained note. Use headphones.";
+    musicMessage.textContent = "Pitch detection is running. Select instruments to hear synthesized accompaniment.";
+
+    pitchTimer = window.setInterval(() => {
+      if (!analyser || !audioContext || audioContext.state !== "running") return;
+      analyser.getFloatTimeDomainData(buffer);
+      const frequency = detectPitch(buffer, audioContext.sampleRate);
+      if (frequency > 0 && frequency < 1000) {
+        const midi = frequencyToMidi(frequency);
+        if (midi >= 40 && midi <= 88) {
+          pitchReadout.textContent = "Detected note: " + noteName(midi) +
+            "  •  " + frequency.toFixed(1) + " Hz";
+          playAccompaniment(midi);
+        }
+      } else {
+        pitchReadout.textContent = "Detected note: — (sing or hum steadily)";
+      }
+    }, 120);
+  } catch (error) {
+    stopMusicEngine();
+    message.textContent = error.message || "Microphone permission denied or unavailable.";
+    musicMessage.textContent = "Allow microphone access in your browser settings, then try again.";
+  }
+}
+
+function stopMusicEngine() {
+  if (pitchTimer !== null) {
+    clearInterval(pitchTimer);
+    pitchTimer = null;
+  }
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+    micStream = null;
+  }
+  if (micSource) {
+    try { micSource.disconnect(); } catch (_) {}
+    micSource = null;
+  }
+  analyser = null;
+  stopAllSound();
+  micButton.classList.remove("active");
+  micText.textContent = "Tap to Start Singing";
+  pitchReadout.textContent = "Detected note: —";
+  message.textContent = "Microphone and music engine stopped.";
+  lastMidi = null;
+  lastAccompanimentAt = 0;
+}
+
+micButton.addEventListener("click", () => {
+  if (micStream) stopMusicEngine();
+  else startMusicEngine();
+});
+
+document.getElementById("testButton").addEventListener("click", async () => {
+  try {
+    const ctx = getAudioContext();
+    await ctx.resume();
+    const now = ctx.currentTime;
+    playTone(440, now, 0.8, "Piano");
+    playTone(554.37, now + 0.03, 0.8, "Piano");
+    playTone(659.25, now + 0.06, 0.8, "Piano");
+    musicMessage.textContent = "Audio test playing. If you hear three soft tones, audio output works.";
+  } catch (error) {
+    musicMessage.textContent = error.message || "Audio system unavailable.";
+  }
+});
+
+document.getElementById("stopButton").addEventListener("click", () => {
+  stopAllSound();
+  musicMessage.textContent = "All generated sounds stopped.";
+});
+
+window.addEventListener("pagehide", () => {
+  stopMusicEngine();
+});
+</script>
+</body>
+</html>
